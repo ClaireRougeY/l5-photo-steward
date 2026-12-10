@@ -1,0 +1,33 @@
+# 密钥与本地配置绝不进入构建上下文
+.env
+.env.*
+!.env.example
+.mcp.json
+.mcp.local.json
+
+# 虚拟环境与 Git 元数据
+.venv/
+venv/
+.git/
+.gitignore
+
+# 测试图片与样图目录
+lesson5_sample_cards/
+test_images/
+uploads/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.bmp
+*.heic
+*.heif
+*.tif
+*.tiff
+
+# 缓存与文档
+__pycache__/
+*.py[cod]
+*.log
+README.md

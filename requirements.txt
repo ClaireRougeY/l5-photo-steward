@@ -1,0 +1,6 @@
+# 云端镜像构建使用；版本与本地 uv 环境保持一致
+fastapi==0.167.0
+uvicorn==0.56.0
+httpx==0.29.0
+python-dotenv==1.2.4
+python-multipart==0.0.34

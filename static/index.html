@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看图管家 · Photo Steward</title>
+<style>
+  :root {
+    --paper: #f6f2ea;
+    --paper-2: #fbf8f2;
+    --card: #fffdf9;
+    --ink: #23241f;
+    --ink-soft: #5d5f56;
+    --ink-faint: #8b8c82;
+    --line: rgba(35, 36, 31, 0.12);
+    --line-strong: rgba(35, 36, 31, 0.2);
+    --accent: #c2603f;
+    --accent-deep: #a94d2f;
+    --accent-soft: #f3dfd4;
+    --sage: #5f7563;
+    --sage-soft: #e4ebe2;
+    --gold: #b98a3c;
+    --shadow: 0 18px 50px -24px rgba(63, 48, 31, 0.35);
+    --radius: 22px;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 540px at 8% -8%, rgba(194, 96, 63, 0.13), transparent 62%),
+      radial-gradient(760px 500px at 98% 4%, rgba(95, 117, 99, 0.13), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(185, 138, 60, 0.1), transparent 65%),
+      var(--paper);
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.16;
+    background-image:
+      repeating-linear-gradient(0deg, transparent 0 2px, rgba(35,36,31,0.05) 2px 3px);
+    mix-blend-mode: multiply;
+    z-index: 0;
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 28px 40px;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 6px 6px 26px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; }
+
+  .mark {
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, #2c2e28, #45473f);
+    box-shadow: 0 10px 24px -12px rgba(35,36,31,0.7), inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+  .mark svg { width: 28px; height: 28px; stroke: #f4e7dc; }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 27px;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    color: var(--ink-faint);
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .meta-badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    background: rgba(255, 253, 249, 0.72);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  .badge .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 0 3px rgba(95, 117, 99, 0.16);
+  }
+  .badge.ghost { color: var(--ink-faint); }
+
+  /* ---------- 主网格 ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(255,253,249,0.92), rgba(255,252,246,0.78));
+    border: 1px solid rgba(255,255,255,0.7);
+    outline: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    padding: 22px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 560px;
+    animation: rise 0.55s cubic-bezier(.22,.8,.32,1) both;
+  }
+  .result-panel { animation-delay: 0.08s; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px dashed var(--line-strong);
+  }
+  .step {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+  .panel-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+  }
+  .model-tag {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- 上传区 ---------- */
+  .dropzone {
+    position: relative;
+    flex: 1;
+    min-height: 300px;
+    border-radius: 18px;
+    border: 1.5px dashed var(--line-strong);
+    background:
+      repeating-linear-gradient(135deg, rgba(35,36,31,0.025) 0 10px, transparent 10px 20px),
+      rgba(255, 255, 255, 0.45);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    overflow: hidden;
+  }
+  .dropzone:hover, .dropzone:focus-visible {
+    border-color: var(--accent);
+    background-color: rgba(243, 223, 212, 0.28);
+    outline: none;
+  }
+  .dropzone.dragover {
+    border-color: var(--accent);
+    background-color: rgba(243, 223, 212, 0.5);
+    transform: scale(1.01);
+  }
+  .dropzone.has-image { border-style: solid; border-color: var(--line); background: #1d1e1a; }
+
+  .empty-hint { padding: 26px 18px; pointer-events: none; }
+  .empty-hint .glyph {
+    width: 74px; height: 74px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+  }
+  .empty-hint .glyph svg { width: 34px; height: 34px; }
+  .empty-hint h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 650; }
+  .empty-hint p { margin: 0 0 18px; color: var(--ink-faint); font-size: 12.5px; line-height: 1.7; }
+  .choose {
+    display: inline-block;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #f8f1e7;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  .preview-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #171814;
+  }
+  .preview-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    flex: 1;
+    min-height: 0;
+  }
+  .filebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    color: rgba(248, 241, 231, 0.78);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.55), transparent);
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+  }
+  .filebar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .clear {
+    position: absolute;
+    top: 12px; right: 12px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.24);
+    background: rgba(20, 20, 18, 0.55);
+    color: #f4ede3;
+    font-size: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background 0.16s ease;
+  }
+  .clear:hover { background: rgba(194, 96, 63, 0.8); }
+
+  .primary {
+    margin-top: 16px;
+    width: 100%;
+    padding: 15px 18px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #cb6a46, var(--accent-deep));
+    color: #fff8f1;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    box-shadow: 0 14px 26px -14px rgba(169, 77, 47, 0.85), inset 0 1px 0 rgba(255,255,255,0.24);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+  }
+  .primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 18px 30px -14px rgba(169,77,47,0.9); }
+  .primary:active:not(:disabled) { transform: translateY(0); }
+  .primary:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+
+  /* ---------- 样图 ---------- */
+  .samples { margin-top: 22px; }
+  .samples-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+  }
+  .samples-head em { font-style: normal; color: var(--ink-faint); font-size: 11.5px; }
+  .sample-list { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sample-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 12px 7px 7px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.6);
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+  }
+  .sample-btn:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+  .sample-btn img {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    object-fit: cover;
+    display: block;
+    background: #222;
+  }
+  .samples-loading { color: var(--ink-faint); font-size: 12px; }
+
+  .privacy {
+    margin: 16px 2px 0;
+    color: var(--ink-faint);
+    font-size: 11.5px;
+    line-height: 1.65;
+    display: flex;
+    gap: 7px;
+    align-items: flex-start;
+  }
+  .privacy svg { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 1px; color: var(--sage); }
+
+  /* ---------- 结果区 ---------- */
+  .state { flex: 1; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+
+  .idle { justify-content: center; padding: 10px 8px; gap: 14px; }
+  .idle-row {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 14px 14px;
+    border-radius: 14px;
+    background: rgba(246, 242, 234, 0.55);
+    border: 1px solid rgba(35,36,31,0.06);
+  }
+  .idle-row .ico {
+    width: 40px; height: 40px;
+    border-radius: 11px;
+    display: grid; place-items: center;
+    background: var(--sage-soft);
+    color: var(--sage);
+  }
+  .idle-row:nth-child(2) .ico { background: var(--accent-soft); color: var(--accent-deep); }
+  .idle-row:nth-child(3) .ico { background: #f1e7d2; color: var(--gold); }
+  .idle-row .ico svg { width: 19px; height: 19px; }
+  .idle-row h3 { margin: 2px 0 4px; font-size: 14px; font-weight: 650; }
+  .idle-row p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-faint); }
+  .idle-note { text-align: center; color: var(--ink-faint); font-size: 12px; margin-top: 8px; }
+
+  .loading { justify-content: center; align-items: center; text-align: center; padding: 30px 10px; gap: 16px; }
+  .ring {
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    border: 2px solid rgba(194,96,63,0.18);
+    border-top-color: var(--accent);
+    border-right-color: rgba(194,96,63,0.5);
+    animation: spin 1s linear infinite;
+    position: relative;
+  }
+  .ring::after {
+    content: "";
+    position: absolute; inset: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #f6d9c9, var(--accent-soft));
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading h3 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.05em; }
+  .loading p { margin: 0; color: var(--ink-faint); font-size: 12.5px; min-height: 18px; }
+  .loading .hint2 { font-size: 11.5px; color: var(--ink-faint); margin-top: 6px; }
+
+  .error { justify-content: center; }
+  .error-card {
+    border-radius: 16px;
+    border: 1px solid rgba(169, 77, 47, 0.28);
+    background: linear-gradient(180deg, rgba(243, 223, 212, 0.65), rgba(243, 223, 212, 0.3));
+    padding: 22px 20px;
+  }
+  .error-card h3 { margin: 0 0 8px; font-size: 15.5px; display: flex; align-items: center; gap: 9px; }
+  .error-card h3 svg { width: 18px; height: 18px; color: var(--accent-deep); }
+  .error-card p { margin: 0 0 16px; color: var(--ink-soft); font-size: 13px; line-height: 1.7; word-break: break-word; }
+  .retry {
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent-deep);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .retry:hover { background: var(--accent); color: #fff; }
+
+  .result { animation: fadeUp 0.45s cubic-bezier(.22,.8,.32,1) both; gap: 14px; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .result-top {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 4px 2px 0;
+  }
+  .cat-block { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .cat-icon {
+    width: 54px; height: 54px;
+    border-radius: 15px;
+    display: grid; place-items: center;
+    font-size: 25px;
+    background: var(--sage-soft);
+    border: 1px solid rgba(95,117,99,0.16);
+    flex: 0 0 auto;
+  }
+  .label {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .cat-block h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.03em; }
+
+  .confidence { min-width: 132px; }
+  .meter {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(35,36,31,0.1);
+    overflow: hidden;
+    margin: 6px 0 4px;
+  }
+  .meter i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--sage), #8aa481); transition: width 0.8s cubic-bezier(.2,.7,.3,1); }
+  .confidence .num { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+
+  .rename-card {
+    border-radius: 15px;
+    border: 1px solid rgba(185, 138, 60, 0.3);
+    background:
+      linear-gradient(180deg, rgba(241, 231, 210, 0.55), rgba(241, 231, 210, 0.22));
+    padding: 14px 16px 13px;
+  }
+  .rename-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .rename-head .label { color: var(--gold); margin: 0; }
+  .copy {
+    border: 1px solid rgba(185,138,60,0.4);
+    background: rgba(255,255,255,0.55);
+    color: #8a6626;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: background 0.16s ease;
+  }
+  .copy:hover { background: #fff; }
+  .copy.done { background: var(--sage); border-color: var(--sage); color: #fff; }
+  .filename {
+    margin: 8px 0 4px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: #6c5020;
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .filename .ext { color: var(--ink-faint); font-weight: 500; }
+  .hint { font-size: 11.5px; color: var(--ink-faint); }
+
+  .block h4 {
+    margin: 0 0 7px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+  .block p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ink);
+    background: rgba(246, 242, 234, 0.55);
+    border-radius: 12px;
+    padding: 12px 14px;
+    border-left: 3px solid rgba(194,96,63,0.35);
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--sage-soft);
+    border: 1px solid rgba(95,117,99,0.18);
+    color: #45574a;
+    font-size: 12.5px;
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: space-between;
+    border-top: 1px dashed var(--line);
+    padding-top: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+  .ghost-btn {
+    align-self: flex-start;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: border-color 0.16s ease, color 0.16s ease;
+  }
+  .ghost-btn:hover { border-color: var(--accent); color: var(--accent-deep); }
+
+  footer.pager {
+    margin-top: 26px;
+    padding: 0 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    color: var(--ink-faint);
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .panel { min-height: auto; }
+    .dropzone { min-height: 280px; }
+    .topbar { flex-direction: column; align-items: flex-start; }
+    .meta-badges { justify-content: flex-start; }
+    .shell { padding: 24px 18px 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.4"/>
+          <path d="M12 3.6 L15.4 12 L12 20.4 L8.6 12 Z"/>
+          <circle cx="12" cy="12" r="2.1"/>
+        </svg>
+      </div>
+      <div>
+        <h1>看图管家</h1>
+        <p>Photo Steward · 视觉整理台</p>
+      </div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge"><i class="dot"></i><span id="modelName">gemini-3.8-flash</span></span>
+      <span class="badge ghost">密钥只在服务端</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 上传 -->
+    <section class="panel upload-panel">
+      <div class="panel-head">
+        <span class="step">01</span>
+        <h2>放入一张照片</h2>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖入图片">
+        <div id="emptyHint" class="empty-hint">
+          <div class="glyph">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4.5" width="18" height="15" rx="3"/>
+              <circle cx="8.6" cy="9.8" r="1.7"/>
+              <path d="M4 16.4 L9.4 11.5 L13.2 15 L16.3 12.3 L20 15.6"/>
+            </svg>
+          </div>
+          <h3>拖到这里，或点击选择</h3>
+          <p>JPG / PNG / WEBP / GIF / BMP<br>单张不超过 12 MB</p>
+          <span class="choose">选择图片</span>
+        </div>
+
+        <div id="previewWrap" class="preview-wrap hidden">
+          <img id="preview" alt="待分析图片预览">
+          <button id="clearBtn" class="clear" type="button">换一张</button>
+          <div class="filebar">
+            <span id="fileName" class="name"></span>
+            <span id="fileSize"></span>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+
+      <button id="analyzeBtn" class="primary" type="button" disabled>开始看图</button>
+
+      <div class="samples">
+        <div class="samples-head">
+          <span>随课样图</span><em>点击直接分析</em>
+        </div>
+        <div id="sampleList" class="sample-list">
+          <span class="samples-loading">正在读取样图…</span>
+        </div>
+      </div>
+
+      <p class="privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/>
+          <path d="M8 10.5 V7.8 a4 4 0 0 1 8 0 v2.7"/>
+        </svg>
+        图片只发送给你所配置的模型接口；AI_BUILDER_TOKEN 只保存在服务端环境变量，浏览器端拿不到任何密钥。
+      </p>
+    </section>
+
+    <!-- 结果 -->
+    <section class="panel result-panel">
+      <div class="panel-head">
+        <span class="step">02</span>
+        <h2>管家整理结果</h2>
+        <span id="statusTag" class="model-tag">待命</span>
+      </div>
+
+      <div id="stateIdle" class="state idle">
+        <div class="idle-row">
+          <div class="ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5.5 h6.2 l1.8 2.2 H20 v11 H4 Z"/>
+              <path d="M8.4 13.2 l2.2 2.4 4.4-4.6"/>
+            </svg>
+          </div>
+          <div>
+            <h3>认出图片类别</h3>
+            <p>收据、白板、名片、截图、风景……先归好类，再谈整理。</p>
+          </div>
+        </div>
+        <div class="idle-row">
+          <div class="ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 4.5 h11 l3 3 v12 H5 Z"/>
+              <path d="M8.2 10.5 h7.6 M8.2 14 h5.6"/>
+            </svg>
+          </div>
+          <div>
+            <h3>提炼核心文字</h3>
+            <p>把画面里真正有用的文字摘出来，不用再一张张翻原图。</p>
+          </div>
+        </div>
+        <div class="idle-row">
+          <div class="ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7.5 h16 v11 H4 Z"/>
+              <path d="M7.5 4.5 h9"/>
+              <path d="M13 11 l3.4 2.6 L13 16.2"/>
+            </svg>
+          </div>
+          <div>
+            <h3>给出重命名建议</h3>
+            <p>按「日期 + 类别 + 关键内容」生成可落盘的文件名，复制即用。</p>
+          </div>
+        </div>
+        <p class="idle-note">上传一张照片，右侧会给出类别、摘要、标签与文件名建议。</p>
+      </div>
+
+      <div id="stateLoading" class="state loading hidden">
+        <div class="ring" aria-hidden="true"></div>
+        <h3>管家正在看图</h3>
+        <p id="loadingText">正在识别画面主体…</p>
+        <span class="hint2">图片仅发送至本次分析所用的模型接口</span>
+      </div>
+
+      <div id="stateError" class="state error hidden">
+        <div class="error-card">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8.6"/>
+              <path d="M12 8 v5 M12 16.2 v.1"/>
+            </svg>
+            这次没看成
+          </h3>
+          <p id="errorText"></p>
+          <button id="retryBtn" class="retry" type="button">再试一次</button>
+        </div>
+      </div>
+
+      <div id="stateResult" class="state result hidden">
+        <div class="result-top">
+          <div class="cat-block">
+            <span id="categoryIcon" class="cat-icon" aria-hidden="true">🗂️</span>
+            <div>
+              <span class="label">图片类别</span>
+              <h3 id="category">—</h3>
+            </div>
+          </div>
+          <div class="confidence">
+            <span class="label">判断置信度</span>
+            <div class="meter"><i id="confBar"></i></div>
+            <span id="confText" class="num">—</span>
+          </div>
+        </div>
+
+        <div class="rename-card">
+          <div class="rename-head">
+            <span class="label">建议重命名</span>
+            <button id="copyBtn" class="copy" type="button">复制文件名</button>
+          </div>
+          <div id="rename" class="filename"></div>
+          <div id="renameHint" class="hint"></div>
+        </div>
+
+        <div class="block">
+          <h4>核心文字摘要</h4>
+          <p id="summary"></p>
+        </div>
+
+        <div class="block">
+          <h4>结构化标签</h4>
+          <div id="tags" class="tags"></div>
+        </div>
+
+        <div class="block">
+          <h4>画面简述</h4>
+          <p id="description"></p>
+        </div>
+
+        <div class="footer-meta">
+          <span id="usageMeta"></span>
+          <span id="elapsedMeta"></span>
+        </div>
+
+        <button id="againBtn" class="ghost-btn" type="button">再分析一张</button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="pager">
+    <span>超线性学院 · L5 看图管家</span>
+    <span>服务端代理模型请求 · 密钥只留在后端</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const dropzone = $("dropzone");
+  const emptyHint = $("emptyHint");
+  const previewWrap = $("previewWrap");
+  const preview = $("preview");
+  const fileNameEl = $("fileName");
+  const fileSizeEl = $("fileSize");
+  const fileInput = $("fileInput");
+  const analyzeBtn = $("analyzeBtn");
+  const clearBtn = $("clearBtn");
+  const sampleList = $("sampleList");
+  const statusTag = $("statusTag");
+  const modelName = $("modelName");
+
+  const states = {
+    idle: $("stateIdle"),
+    loading: $("stateLoading"),
+    error: $("stateError"),
+    result: $("stateResult"),
+  };
+  const loadingText = $("loadingText");
+  const errorText = $("errorText");
+
+  const MAX_BYTES = 12 * 1024 * 1024;
+  const STAGES = ["正在识别画面主体…", "正在提取核心文字…", "正在生成结构化标签…", "正在斟酌文件命名…"];
+
+  let currentFile = null;
+  let previewUrl = null;
+  let loadingTimer = null;
+  let lastResult = null;
+
+  const CATEGORY_ICONS = [
+    ["收据", "🧾"], ["票据", "🧾"], ["发票", "🧾"],
+    ["白板", "🖊️"], ["板书", "🖊️"], ["笔记", "📝"],
+    ["名片", "💼"], ["工牌", "🪪"], ["证件", "🪪"], ["文档", "📄"],
+    ["海报", "🖼️"], ["宣传", "🖼️"], ["截图", "🖥️"],
+    ["商品", "🛍️"], ["风景", "🌄"], ["人物", "👤"],
+    ["美食", "🍜"], ["宠物", "🐾"], ["建筑", "🏛️"],
+    ["交通", "🚗"], ["交通工具", "🚗"],
+  ];
+
+  function iconFor(category) {
+    const hit = CATEGORY_ICONS.find(([k]) => category && category.includes(k));
+    return hit ? hit[1] : "📷";
+  }
+
+  function formatBytes(n) {
+    if (!n) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1024 / 1024).toFixed(2) + " MB";
+  }
+
+  function showState(name) {
+    Object.entries(states).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
+  }
+
+  function setFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showError("这不是图片文件，请选择 JPG、PNG、WEBP、GIF 或 BMP。");
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      showError("图片超过 12 MB，请压缩后再试。");
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    currentFile = file;
+    previewUrl = URL.createObjectURL(file);
+    preview.src = previewUrl;
+    fileNameEl.textContent = file.name || "粘贴的图片";
+    fileSizeEl.textContent = formatBytes(file.size);
+    emptyHint.classList.add("hidden");
+    previewWrap.classList.remove("hidden");
+    dropzone.classList.add("has-image");
+    analyzeBtn.disabled = false;
+    showState("idle");
+  }
+
+  function resetFile() {
+    if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
+    currentFile = null;
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+    preview.removeAttribute("src");
+    fileNameEl.textContent = "";
+    fileSizeEl.textContent = "";
+    previewWrap.classList.add("hidden");
+    emptyHint.classList.remove("hidden");
+    dropzone.classList.remove("has-image");
+    fileInput.value = "";
+    analyzeBtn.disabled = true;
+    statusTag.textContent = "待命";
+    showState("idle");
+  }
+
+  function showError(message) {
+    if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
+    errorText.textContent = message || "发生未知错误，请稍后再试。";
+    statusTag.textContent = "出错";
+    showState("error");
+  }
+
+  function startLoading() {
+    showState("loading");
+    statusTag.textContent = "分析中";
+    let i = 0;
+    loadingText.textContent = STAGES[0];
+    if (loadingTimer) clearInterval(loadingTimer);
+    loadingTimer = setInterval(() => {
+      i = (i + 1) % STAGES.length;
+      loadingText.textContent = STAGES[i];
+    }, 2600);
+  }
+
+  async function analyze() {
+    if (!currentFile) return;
+    analyzeBtn.disabled = true;
+    startLoading();
+
+    const form = new FormData();
+    form.append("file", currentFile, currentFile.name || "photo.jpg");
+
+    try {
+      const resp = await fetch("/api/analyze", { method: "POST", body: form });
+      let data = null;
+      try { data = await resp.json(); } catch (_) { /* 保持 null */ }
+
+      if (!resp.ok) {
+        const detail = (data && data.detail) || ("请求失败（HTTP " + resp.status + "）");
+        throw new Error(detail);
+      }
+      if (!data || !data.ok) {
+        throw new Error((data && data.detail) || "模型没有返回可用结果。");
+      }
+      renderResult(data);
+    } catch (err) {
+      const message = err && err.message ? err.message : String(err);
+      showError(message.includes("Failed to fetch")
+        ? "无法连接服务端，请稍后重试或确认服务仍在运行。"
+        : message);
+    } finally {
+      if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
+      analyzeBtn.disabled = false;
+    }
+  }
+
+  function renderResult(data) {
+    lastResult = data;
+    statusTag.textContent = data.model || "完成";
+
+    const category = data.category || "其他";
+    $("category").textContent = category;
+    $("categoryIcon").textContent = iconFor(category);
+
+    // 文件名拆成主名与扩展名，便于排版
+    const fullName = data.suggested_filename || "photo.jpg";
+    const dot = fullName.lastIndexOf(".");
+    const renameEl = $("rename");
+    renameEl.textContent = "";
+    if (dot > 0) {
+      const stem = document.createElement("span");
+      stem.textContent = fullName.slice(0, dot);
+      const ext = document.createElement("span");
+      ext.className = "ext";
+      ext.textContent = fullName.slice(dot);
+      renameEl.append(stem, ext);
+    } else {
+      renameEl.textContent = fullName;
+    }
+    $("renameHint").textContent = data.original_filename
+      ? "原名：" + data.original_filename
+      : "复制后可粘贴到文件管理器重命名。";
+
+    const conf = data.confidence;
+    const bar = $("confBar");
+    const confText = $("confText");
+    if (typeof conf === "number") {
+      bar.style.width = Math.round(conf * 100) + "%";
+      confText.textContent = Math.round(conf * 100) + "%";
+    } else {
+      bar.style.width = "0%";
+      confText.textContent = "未提供";
+    }
+
+    $("summary").textContent = data.text_summary || "画面中无明显文字";
+    $("description").textContent = data.description || "模型未提供画面简述。";
+
+    const tagsEl = $("tags");
+    tagsEl.textContent = "";
+    const tags = Array.isArray(data.tags) ? data.tags : [];
+    if (tags.length === 0) {
+      const none = document.createElement("span");
+      none.className = "hint";
+      none.textContent = "未生成标签";
+      tagsEl.appendChild(none);
+    } else {
+      tags.forEach((tag) => {
+        const chip = document.createElement("span");
+        chip.className = "tag";
+        chip.textContent = tag;
+        tagsEl.appendChild(chip);
+      });
+    }
+
+    const usage = data.usage && typeof data.usage === "object" ? data.usage : null;
+    const usageMeta = $("usageMeta");
+    if (usage && usage.total_tokens) {
+      usageMeta.textContent = "tokens " + usage.total_tokens +
+        (usage.prompt_tokens ? " · 输入 " + usage.prompt_tokens : "") +
+        (usage.completion_tokens ? " · 输出 " + usage.completion_tokens : "");
+    } else {
+      usageMeta.textContent = "模型 " + (data.model || "gemini-3.8-flash");
+    }
+    $("elapsedMeta").textContent = data.elapsed_ms ? "用时 " + (data.elapsed_ms / 1000).toFixed(1) + " 秒" : "";
+
+    const copyBtn = $("copyBtn");
+    copyBtn.textContent = "复制文件名";
+    copyBtn.classList.remove("done");
+
+    showState("result");
+  }
+
+  async function copyFilename() {
+    const name = lastResult && lastResult.suggested_filename;
+    if (!name) return;
+    try {
+      await navigator.clipboard.writeText(name);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = name;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) { /* 忽略 */ }
+      ta.remove();
+    }
+    const btn = $("copyBtn");
+    btn.textContent = "已复制";
+    btn.classList.add("done");
+    setTimeout(() => {
+      btn.textContent = "复制文件名";
+      btn.classList.remove("done");
+    }, 1800);
+  }
+
+  // ---------- 事件绑定 ----------
+  dropzone.addEventListener("click", (e) => {
+    if (e.target.closest("#clearBtn")) return;
+    fileInput.click();
+  });
+
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (file) setFile(file);
+  });
+
+  ["dragenter", "dragover"].forEach((type) => {
+    dropzone.addEventListener(type, (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+  });
+  ["dragleave", "drop"].forEach((type) => {
+    dropzone.addEventListener(type, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+    });
+  });
+  dropzone.addEventListener("drop", (e) => {
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files[0]) setFile(files[0]);
+  });
+
+  document.addEventListener("paste", (e) => {
+    if (!e.clipboardData) return;
+    const items = Array.from(e.clipboardData.items || []);
+    const imageItem = items.find((it) => it.type.startsWith("image/"));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (file) setFile(file);
+  });
+
+  clearBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    resetFile();
+  });
+
+  analyzeBtn.addEventListener("click", analyze);
+  $("retryBtn").addEventListener("click", analyze);
+  $("againBtn").addEventListener("click", () => {
+    resetFile();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("copyBtn").addEventListener("click", copyFilename);
+
+  // ---------- 样图 ----------
+  async function loadSamples() {
+    try {
+      const resp = await fetch("/api/samples");
+      if (!resp.ok) throw new Error("bad status");
+      const data = await resp.json();
+      const samples = (data && data.samples) || [];
+      sampleList.textContent = "";
+      if (samples.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "hint";
+        empty.textContent = "样图目录为空。";
+        sampleList.appendChild(empty);
+        return;
+      }
+      samples.forEach((sample) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sample-btn";
+        btn.title = sample.name;
+        const img = document.createElement("img");
+        img.src = sample.url;
+        img.alt = sample.label;
+        img.loading = "lazy";
+        const label = document.createElement("span");
+        label.textContent = sample.label;
+        btn.append(img, label);
+        btn.addEventListener("click", () => useSample(sample));
+        sampleList.appendChild(btn);
+      });
+    } catch (_) {
+      sampleList.innerHTML = "";
+      const empty = document.createElement("span");
+      empty.className = "hint";
+      empty.textContent = "样图读取失败，可直接上传图片。";
+      sampleList.appendChild(empty);
+    }
+  }
+
+  async function useSample(sample) {
+    if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
+    statusTag.textContent = "读取样图";
+    try {
+      const resp = await fetch(sample.url);
+      if (!resp.ok) throw new Error("样图读取失败");
+      const blob = await resp.blob();
+      const ext = sample.name.includes(".") ? sample.name.split(".").pop() : "jpg";
+      const file = new File([blob], sample.name, { type: blob.type || "image/" + (ext === "jpg" ? "jpeg" : ext) });
+      setFile(file);
+      await analyze();
+    } catch (err) {
+      showError(err && err.message ? err.message : "样图读取失败");
+    }
+  }
+
+  // ---------- 启动 ----------
+  async function loadHealth() {
+    try {
+      const resp = await fetch("/api/health");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.model) {
+        modelName.textContent = data.model;
+        statusTag.textContent = data.token_configured ? "待命" : "缺少密钥";
+      }
+      if (!data.token_configured) {
+        showError("后端未找到 AI_BUILDER_TOKEN。请检查项目根目录的 .env 文件后重启服务。");
+      }
+    } catch (_) {
+      /* 健康检查失败不阻塞页面 */
+    }
+  }
+
+  loadHealth();
+  loadSamples();
+})();
+</script>
+</body>
+</html>
